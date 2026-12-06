@@ -112,8 +112,13 @@ class AuthenticatedSessionController extends Controller
             'SYSTEMSETTINGSVIEW' => 'settings.index',
         ];
 
+        // Load the user's permission names once. Calling hasPermission()
+        // here would query the database twice per permission (up to 30
+        // queries) and make every login take many seconds.
+        $granted = $user->permissionNames();
+
         foreach ($destinations as $permission => $routeName) {
-            if ($user->hasPermission($permission)) {
+            if (in_array($permission, $granted, true)) {
                 return route($routeName);
             }
         }
@@ -138,8 +143,8 @@ class AuthenticatedSessionController extends Controller
         }
 
         Auth::logout();
-
         $request->session()->invalidate();
+
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'تم تسجيل الخروج بنجاح.');
