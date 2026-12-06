@@ -29,6 +29,8 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected ?array $cachedPermissionNames = null;
+
     protected function casts(): array
     {
         return [
@@ -55,28 +57,15 @@ class User extends Authenticatable
 
     public function hasPermission(string $permission): bool
     {
-        $multiRoleAccess = $this->roles()
-            ->whereHas('permissions', fn ($query) => $query->where('permissions.name', $permission))
-            ->exists();
-
-        if ($multiRoleAccess) {
-            return true;
-        }
-
-        return $this->role()
-            ->whereHas('permissions', fn ($query) => $query->where('permissions.name', $permission))
-            ->exists();
+        return in_array($permission, $this->permissionNames(), true);
     }
 
-    /**
-     * All permission names granted through the primary role and any
-     * additional roles, loaded with a single query. Use this when
-     * checking many permissions at once (for example, choosing the
-     * landing page after login) instead of calling hasPermission()
-     * in a loop, which queries the database twice per permission.
-     */
     public function permissionNames(): array
     {
+        if ($this->cachedPermissionNames !== null) {
+            return $this->cachedPermissionNames;
+        }
+
         $roleIds = $this->roles()->pluck('roles.id');
 
         if ($this->role_id) {
@@ -86,10 +75,10 @@ class User extends Authenticatable
         $roleIds = $roleIds->unique()->values();
 
         if ($roleIds->isEmpty()) {
-            return [];
+            return $this->cachedPermissionNames = [];
         }
 
-        return Permission::query()
+        return $this->cachedPermissionNames = Permission::query()
             ->whereHas('roles', fn ($query) => $query->whereIn('roles.id', $roleIds))
             ->pluck('permissions.name')
             ->all();
