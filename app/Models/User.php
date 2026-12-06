@@ -67,4 +67,31 @@ class User extends Authenticatable
             ->whereHas('permissions', fn ($query) => $query->where('permissions.name', $permission))
             ->exists();
     }
+
+    /**
+     * All permission names granted through the primary role and any
+     * additional roles, loaded with a single query. Use this when
+     * checking many permissions at once (for example, choosing the
+     * landing page after login) instead of calling hasPermission()
+     * in a loop, which queries the database twice per permission.
+     */
+    public function permissionNames(): array
+    {
+        $roleIds = $this->roles()->pluck('roles.id');
+
+        if ($this->role_id) {
+            $roleIds->push($this->role_id);
+        }
+
+        $roleIds = $roleIds->unique()->values();
+
+        if ($roleIds->isEmpty()) {
+            return [];
+        }
+
+        return Permission::query()
+            ->whereHas('roles', fn ($query) => $query->whereIn('roles.id', $roleIds))
+            ->pluck('permissions.name')
+            ->all();
+    }
 }
