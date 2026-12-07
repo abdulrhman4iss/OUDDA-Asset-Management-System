@@ -52,15 +52,19 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::get('/', fn () => redirect()->route('dashboard'));
 
     Route::get('/dashboard', function () {
-        $assetTotal = Asset::count();
-        $assetAvailable = Asset::where('status', 'available')->count();
-        $assetBorrowed = Asset::where('status', 'borrowed')->count();
-        $assetMaintenance = Asset::where('status', 'maintenance')->count();
-        $assetDamaged = Asset::where('status', 'damaged')->count();
+        $assetCounts = Asset::selectRaw("COUNT(*) as total, COUNT(*) FILTER (WHERE status = 'available') as available, COUNT(*) FILTER (WHERE status = 'borrowed') as borrowed, COUNT(*) FILTER (WHERE status = 'maintenance') as maintenance, COUNT(*) FILTER (WHERE status = 'damaged') as damaged")->first();
+        $assetTotal = (int) $assetCounts->total;
+        $assetAvailable = (int) $assetCounts->available;
+        $assetBorrowed = (int) $assetCounts->borrowed;
+        $assetMaintenance = (int) $assetCounts->maintenance;
+        $assetDamaged = (int) $assetCounts->damaged;
 
         $pendingBorrowings = BorrowingRequest::where('status', 'pending')->count();
-        $activeBorrowings = BorrowingRecord::whereIn('status', ['active', 'overdue'])->count();
-        $overdueBorrowings = BorrowingRecord::where('status', 'overdue')->count();
+
+        $borrowingCounts = BorrowingRecord::selectRaw("COUNT(*) FILTER (WHERE status IN ('active', 'overdue')) as active, COUNT(*) FILTER (WHERE status = 'overdue') as overdue")->first();
+        $activeBorrowings = (int) $borrowingCounts->active;
+        $overdueBorrowings = (int) $borrowingCounts->overdue;
+
         $openMaintenance = MaintenanceRequest::whereNotIn('status', ['completed', 'rejected'])->count();
 
         $recentActivities = DB::table('activity_logs')
