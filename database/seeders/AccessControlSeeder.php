@@ -60,22 +60,22 @@ class AccessControlSeeder extends Seeder
                 Permission::query()->firstOrCreate(['name' => $name]);
             }
 
-            $admin = Role::query()->where('name', 'مدير النظام')->firstOrFail();
-            $permissionIds = Permission::query()
-                ->whereIn('name', $permissions)
-                ->pluck('id')
-                ->all();
+            $rolePermissions = [
+                'مدير النظام' => $permissions,
+                'مدير المؤسسة' => ['REPORTDASHBOARDVIEW', 'ASSET_VIEW', 'CATEGORY_VIEW', 'LOCATION_VIEW', 'QR_VIEW', 'BORROWING_VIEW', 'BORROWING_APPROVE', 'BORROWING_REJECT', 'BORROWINGOVERDUEVIEW', 'INSPECTION_VIEW', 'INSPECTION_REVIEW', 'MAINTENANCE_VIEW', 'MAINTENANCE_REVIEW', 'HISTORY_VIEW', 'AUDITLOGVIEW', 'AUDITREPORTVIEW', 'REPORTASSETVIEW', 'REPORTBORROWINGVIEW', 'REPORTMAINTENANCEVIEW', 'REPORTFINANCIALVIEW', 'REPORT_EXPORT', 'NOTIFICATION_VIEW', 'NOTIFICATION_MANAGE', 'ACCOUNT_VIEW', 'ROLE_VIEW', 'PERMISSION_VIEW', 'SYSTEMSETTINGSVIEW', 'SYSTEMSECURITYVIEW', 'SYSTEMLOGVIEW'],
+                'مدير الأصول' => ['REPORTDASHBOARDVIEW', 'ASSET_VIEW', 'ASSET_CREATE', 'ASSET_UPDATE', 'ASSETCHANGESTATUS', 'ASSET_TRANSFER', 'ASSET_ARCHIVE', 'ASSET_RETIRE', 'ASSET_EXPORT', 'CATEGORY_VIEW', 'CATEGORY_CREATE', 'CATEGORY_UPDATE', 'CATEGORY_DELETE', 'LOCATION_VIEW', 'LOCATION_CREATE', 'LOCATION_UPDATE', 'LOCATION_DELETE', 'QR_VIEW', 'QR_GENERATE', 'QR_PRINT', 'QR_SCAN', 'QR_REVOKE', 'QR_REGENERATE', 'BORROWING_VIEW', 'INSPECTION_VIEW', 'INSPECTION_CREATE', 'INSPECTION_UPDATE', 'INSPECTION_SUBMIT', 'INSPECTION_REVIEW', 'MAINTENANCE_VIEW', 'MAINTENANCE_CREATE', 'MAINTENANCE_REVIEW', 'HISTORY_VIEW', 'HISTORY_EXPORT', 'REPORTASSETVIEW', 'REPORTBORROWINGVIEW', 'REPORTMAINTENANCEVIEW', 'REPORT_EXPORT', 'NOTIFICATION_VIEW', 'ACCOUNT_VIEW'],
+                'أمين المستودع' => ['REPORTDASHBOARDVIEW', 'ASSET_VIEW', 'ASSET_CREATE', 'ASSET_UPDATE', 'ASSETCHANGESTATUS', 'ASSET_TRANSFER', 'CATEGORY_VIEW', 'LOCATION_VIEW', 'QR_VIEW', 'QR_GENERATE', 'QR_SCAN', 'QR_PRINT', 'BORROWING_VIEW', 'BORROWING_ISSUE', 'BORROWING_RETURN', 'INSPECTION_VIEW', 'INSPECTION_CREATE', 'INSPECTION_SUBMIT', 'MAINTENANCE_VIEW', 'HISTORY_VIEW', 'NOTIFICATION_VIEW', 'REPORTASSETVIEW'],
+                'مسؤول الاعتماد' => ['REPORTDASHBOARDVIEW', 'BORROWING_VIEW', 'BORROWING_APPROVE', 'BORROWING_REJECT', 'BORROWINGOVERDUEVIEW', 'NOTIFICATION_VIEW'],
+                'فني الصيانة' => ['REPORTDASHBOARDVIEW', 'ASSET_VIEW', 'LOCATION_VIEW', 'INSPECTION_VIEW', 'INSPECTION_CREATE', 'MAINTENANCE_VIEW', 'MAINTENANCE_START', 'MAINTENANCE_COMPLETE', 'MAINTENANCE_REVIEW', 'HISTORY_VIEW', 'NOTIFICATION_VIEW'],
+                'الموظف / المستعير' => ['REPORTDASHBOARDVIEW', 'ASSET_VIEW', 'CATEGORY_VIEW', 'LOCATION_VIEW', 'QR_VIEW', 'QR_SCAN', 'BORROWING_VIEW', 'BORROWING_CREATE', 'BORROWING_CANCEL', 'INSPECTION_VIEW', 'MAINTENANCE_VIEW', 'MAINTENANCE_CREATE', 'HISTORY_VIEW', 'NOTIFICATION_VIEW'],
+                'المراجع' => ['REPORTDASHBOARDVIEW', 'ASSET_VIEW', 'CATEGORY_VIEW', 'LOCATION_VIEW', 'QR_VIEW', 'BORROWING_VIEW', 'BORROWINGOVERDUEVIEW', 'INSPECTION_VIEW', 'INSPECTION_REVIEW', 'MAINTENANCE_VIEW', 'MAINTENANCE_REVIEW', 'MAINTENANCECOSTVIEW', 'HISTORY_VIEW', 'HISTORY_EXPORT', 'AUDITLOGVIEW', 'AUDITREPORTVIEW', 'AUDITREPORTEXPORT', 'AUDITNOTECREATE', 'REPORTASSETVIEW', 'REPORTBORROWINGVIEW', 'REPORTMAINTENANCEVIEW', 'REPORTFINANCIALVIEW', 'REPORT_EXPORT', 'NOTIFICATION_VIEW', 'ACCOUNT_VIEW', 'ROLE_VIEW', 'PERMISSION_VIEW', 'SYSTEMSETTINGSVIEW', 'SYSTEMSECURITYVIEW', 'SYSTEMLOGVIEW', 'SYSTEMBACKUPMANAGE'],
+            ];
 
-            $admin->permissions()->syncWithoutDetaching($permissionIds);
-
-            // Approvers can review borrowing requests without receiving administrator access.
-            $approver = Role::query()->where('name', 'مسؤول الاعتماد')->firstOrFail();
-            $approverPermissionIds = Permission::query()
-                ->whereIn('name', ['BORROWING_VIEW', 'BORROWING_APPROVE', 'BORROWING_REJECT'])
-                ->pluck('id')
-                ->all();
-
-            $approver->permissions()->syncWithoutDetaching($approverPermissionIds);
+            foreach ($rolePermissions as $roleName => $names) {
+                $role = Role::query()->where('name', $roleName)->firstOrFail();
+                $ids = Permission::query()->whereIn('name', $names)->pluck('id')->all();
+                $role->permissions()->syncWithoutDetaching($ids);
+            }
         });
     }
 }
