@@ -96,8 +96,9 @@ return [
             'search_path' => 'public',
             'sslmode' => 'prefer',
             'options' => [
-                    \PDO::ATTR_PERSISTENT => true,
+                \PDO::ATTR_PERSISTENT => true,
             ],
+        ],
 
         'sqlsrv' => [
             'driver' => 'sqlsrv',
